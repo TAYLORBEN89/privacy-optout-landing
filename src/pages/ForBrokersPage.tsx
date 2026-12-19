@@ -1,5 +1,13 @@
 import { DISCLAIMER } from "../copy";
 import { HashFlow } from "../components/HashFlow";
+import {
+  FEED_SPEC,
+  INTEGRATION_SUPPORT,
+  KIT_CSV_PATH,
+  KIT_MANIFEST_PATH,
+  KIT_SHA256,
+  PUBLIC_FEED_PATH,
+} from "../data/brokerFeed";
 
 /** The published broker starter kit. */
 export const STARTER_KIT_URL = "https://github.com/TAYLORBEN89/drop-texas-broker-starter-kit";
@@ -19,6 +27,10 @@ export function ForBrokersPage() {
           This page is for data brokers registered in Texas. It explains the hashed format DROP Texas
           plans to offer, why a broker might take part on a voluntary basis, and where to find the
           starter kit.
+        </p>
+        <p>
+          Live participation statuses, the synthetic test kit, and the same feed steps are on the{" "}
+          <a href="/brokers">broker participation page</a>.
         </p>
       </section>
 
@@ -87,6 +99,30 @@ export function ForBrokersPage() {
           DROP Texas is built to SOC 2 standards. That is not a certification claim. Pages and form
           posts use HTTPS in transit.
         </p>
+      </section>
+
+      <section aria-labelledby="for-brokers-feed">
+        <h2 id="for-brokers-feed">Live hash feed</h2>
+        <p>
+          A broker that joins downloads hash-only lists over HTTPS and compares them with hashes of its own
+          records. Matching, deletion, and opt-out handling stay in that broker's own systems. Lists are not
+          emailed. The authenticated pull is GET /broker/v1/feed with a bearer credential, on a monthly cadence.
+          Statuses are due within 45 days.
+        </p>
+        <p>
+          Upload an Id,Status CSV by the manifest deadline. Codes: 2 exempt, 3 deleted, 4 shared-identifier
+          opt-out, 5 not found.
+        </p>
+        <p>
+          <a href={KIT_CSV_PATH}>Download the synthetic test file (CSV)</a>
+          {" · "}
+          <a href={KIT_MANIFEST_PATH}>Download the synthetic manifest (JSON)</a>
+          {" · "}
+          <a href={PUBLIC_FEED_PATH}>Public description of the live feed (JSON)</a>
+        </p>
+        <p>The synthetic CSV SHA-256, including the final newline, is {KIT_SHA256}. The kit is fictional.</p>
+        <pre className="feed-spec">{FEED_SPEC}</pre>
+        <p>{INTEGRATION_SUPPORT}</p>
       </section>
 
       <section aria-labelledby="for-brokers-kit">

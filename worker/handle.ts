@@ -1,7 +1,7 @@
 import { validateSignup, type FieldIssue, type SignupInput, type SignupIssues } from "../shared/signup";
-import { csrfOk, filterResponse, prepareProxy, proxyAllowed } from "./apiProxy";
+import { csrfOk, filterAdminBrokerResponse, filterPublicBrokerResponse, filterResponse, prepareProxy, proxyAllowed, brokerProxyKind } from "./apiProxy";
 import type { ProxySigner } from "./internalAuth";
-import { linkSignupToAccount, sessionUserId, type AccountApi } from "./accountLink";
+import { linkSignupToAccount, sessionCookieOnly, sessionUserId, type AccountApi } from "./accountLink";
 import { dispatchOptOuts } from "./optouts";
 import { clientIp, type SignupLimiter } from "./rateLimit";
 import { applyApexSecurityHeaders, withApexSecurityHeaders } from "./securityHeaders";
@@ -368,6 +368,21 @@ function proxyError(code: keyof typeof PROXY_ERRORS): Response {
   return json({ ok: false, errors: {}, form: { code, message } }, status);
 }
 
+/** Admin broker routes are not forwarded without a session cookie. The API still checks the admin account. */
+function adminBrokerUnauthorized(): Response {
+  return new Response(
+    JSON.stringify({ ok: false, errors: {}, form: { code: "unauthorized", message: "Sign in required." } }),
+    {
+      status: 401,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-robots-tag": "noindex, nofollow",
+      },
+    },
+  );
+}
+
 function wwwRedirect(url: URL, method: string): Response | null {
   if (url.hostname !== "www.droptexas.com") return null;
   const status = method === "GET" || method === "HEAD" ? 301 : 308;
@@ -397,10 +412,17 @@ export async function handleRequest(
     );
   }
   if (url.pathname.startsWith("/api/")) {
+    const brokerKind = brokerProxyKind(request.method, url.pathname);
     if (deps.forwardApi && proxyAllowed(request.method, url.pathname)) {
+      if (brokerKind === "admin" && !sessionCookieOnly(request.headers.get("cookie") ?? "")) {
+        return adminBrokerUnauthorized();
+      }
       const prepared = await prepareProxy(request, deps.proxySigner ?? noSigner);
       if (!prepared.ok) return proxyError(prepared.code);
-      return filterResponse(await deps.forwardApi(prepared.upstream), request.url);
+      const upstream = await deps.forwardApi(prepared.upstream);
+      if (brokerKind === "public") return filterPublicBrokerResponse(upstream);
+      if (brokerKind === "admin") return filterAdminBrokerResponse(upstream, request.url);
+      return filterResponse(upstream, request.url);
     }
     return json(
       { ok: false, errors: {}, form: { code: "not_found", message: "Not found." } },

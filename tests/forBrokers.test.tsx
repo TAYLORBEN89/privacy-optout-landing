@@ -76,6 +76,13 @@ describe("/for-brokers", () => {
     expect(text()).toContain("The starter kit covers the standardize and hash steps above.");
     expect(text()).not.toMatch(/being built|placeholder|not published yet|will be\./);
     expect(text()).toContain("why a broker might take part on a voluntary basis, and where to find the starter kit.");
+    const participation = screen.getByRole("link", { name: "broker participation page" });
+    expect(participation.getAttribute("href")).toBe("/brokers");
+    expect(screen.getByRole("link", { name: "Download the synthetic test file (CSV)" }).getAttribute("href")).toBe(
+      "/api/brokers/live-feed/kit.csv",
+    );
+    expect(text()).toContain("4 shared-identifier opt-out");
+    expect(text()).toContain("free integration support");
   });
 
   it("leaves the header unchanged: logo and account icon only, no link to the page", () => {

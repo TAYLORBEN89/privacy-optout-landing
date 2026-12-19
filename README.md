@@ -85,8 +85,20 @@ The Worker forwards only allowlisted `/api` routes to the API Worker (`env.API` 
 | POST | `/api/account/identities/{google\|microsoft}/link` |
 | DELETE | `/api/account/identities/{google\|microsoft}` |
 | POST | `/api/optouts/signup` |
+| GET | `/api/brokers/participation` (public read; no session) |
+| GET | `/api/brokers/live-feed` (public read; no session) |
+| GET | `/api/brokers/live-feed/kit.csv` (public read; no session) |
+| GET | `/api/brokers/live-feed/manifest.json` (public read; no session) |
+| GET | `/api/admin/brokers` (admin session; not linked from public pages) |
+| GET | `/api/admin/brokers/{registration_id}` (admin session; 4 to 12 digits) |
+| POST | `/api/admin/brokers/events` (admin session; body cap 64 KB) |
+| POST | `/api/admin/brokers/import` (admin session; body cap 2 MB) |
+| POST | `/api/admin/brokers/evidence` (admin session; body cap 5 MB) |
+| POST | `/api/admin/brokers/delivery` (admin session; body cap 64 KB) |
 
-**Landing CSRF (unsafe methods):** `Origin` must exactly equal the Worker's own origin; if `Origin` is absent, `Sec-Fetch-Site: same-origin` is required. Otherwise a uniform 403. Request bodies are capped at 64 KB (413).
+Public broker reads are signed like every other proxied call and do not require a session. `/api/admin/brokers/*` is forwarded only when the browser sends a valid `__Host-sid`. With no session the landing Worker returns 401 and does not call the API. The API still checks that the session belongs to the admin account. Do not link `/api/admin/brokers` from a public page.
+
+**Landing CSRF (unsafe methods):** `Origin` must exactly equal the Worker's own origin; if `Origin` is absent, `Sec-Fetch-Site: same-origin` is required. Otherwise a uniform 403. Request bodies are capped at 64 KB (413), except `POST /api/admin/brokers/import` (2 MB) and `POST /api/admin/brokers/evidence` (5 MB). Events and delivery stay at 64 KB. The import cap is large enough for a Secretary of State export (about 135 KB). The cap is checked before the body is hashed.
 
 **Upstream request headers are built fresh:** `Content-Type` and `Accept` (max 256 chars each, else 400), `Cookie` containing only a validated `__Host-sid`, `Origin: https://droptexas.com`, `CF-Connecting-IP` copied from the incoming request, and `X-Internal-Auth`. The client's `X-CSRF-Token`, `X-Internal-Auth`, `Authorization`, `Cookie` and `Origin` are never forwarded.
 
@@ -102,7 +114,7 @@ sig = base64url (no padding) of HMAC-SHA256(key[kid], canonical)
 
 Test vector (in `tests/apiProxy.test.ts`; the key is a test-only constant, bytes 0x00..0x1f): kid `k1`, ts `1800000000`, ip `203.0.113.9`, `POST /api/account/export?x=1`, body `{"a":1}` → `v1.k1.1800000000.-uCux05nB_YSHLfLwqUuzii9ePuZ2QyIxdgq1kQRCZQ`.
 
-**Responses:** fetched with `redirect: 'manual'`; only status, body, `Content-Type`, `Set-Cookie`, `Location`, `Retry-After` and `Content-Disposition` pass through, and every proxied response gets `Cache-Control: no-store`. `Set-Cookie` is limited to the names in `ALLOWED_RESPONSE_COOKIES` (`__Host-sid`, `__Host-login`), and any such cookie without `Path=/`, `Secure` and `HttpOnly`, or with a `Domain`, is dropped. `Location` is kept only for a same-origin path or an absolute URL whose origin+pathname is exactly `https://accounts.droptexas.com/oauth/google/start` or `https://accounts.droptexas.com/oauth/microsoft/start` (query allowed); anything else is dropped.
+**Responses:** fetched with `redirect: 'manual'`; only status, body, `Content-Type`, `Set-Cookie`, `Location`, `Retry-After` and `Content-Disposition` pass through. Account and admin responses get `Cache-Control: no-store`. The four public broker GETs keep a `Cache-Control: public, max-age=…` header when the API sends one, and pass `X-Content-SHA256` on the kit file when it is 64 hex characters. Any other cache directive on those reads becomes `no-store`. Admin broker responses set `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`. `Set-Cookie` is limited to the names in `ALLOWED_RESPONSE_COOKIES` (`__Host-sid`, `__Host-login`), and any such cookie without `Path=/`, `Secure` and `HttpOnly`, or with a `Domain`, is dropped. Public broker reads do not pass `Set-Cookie`. `Location` is kept only for a same-origin path or an absolute URL whose origin+pathname is exactly `https://accounts.droptexas.com/oauth/google/start` or `https://accounts.droptexas.com/oauth/microsoft/start` (query allowed); anything else is dropped.
 
 **Upstream request:** always a freshly built `new Request(url, { method, headers, body, redirect: "manual" })`, never derived from the incoming `Request`, so it carries no `cf` (the API treats `request.cf` as edge traffic).
 
@@ -243,7 +255,9 @@ These are real pages. The homepage does not use hash links for them.
 | `/children` | Children |
 | `/help` | Help |
 | `/share` | Share |
-| `/brokers` | Broker list |
+| `/brokers` | Broker participation and company notices |
+
+`/brokers` reads `GET /api/brokers/participation` in the browser. The human guide and the agent spec for the hash feed are in [docs/broker-live-feed/](docs/broker-live-feed/README.md). `/for-brokers` links to the same page and the same kit downloads.
 | `/privacy` | Privacy |
 | `/security` | Security |
 | `/about` | About |

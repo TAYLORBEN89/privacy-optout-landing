@@ -4,6 +4,10 @@ import { internalAuthHeader, type ProxySigner } from "./internalAuth";
 /** Origin sent upstream. Must be in the API Worker's ALLOWED_ORIGIN. */
 export const UPSTREAM_ORIGIN = "https://droptexas.com";
 export const MAX_PROXY_BODY_BYTES = 65_536;
+/** Matches the API import cap so a Secretary of State export (about 135 KB) fits. */
+export const IMPORT_MAX_PROXY_BODY_BYTES = 2 * 1024 * 1024;
+/** Matches the API evidence cap for a raw message upload. */
+export const EVIDENCE_MAX_PROXY_BODY_BYTES = 5 * 1024 * 1024;
 /** Set-Cookie names passed back to the browser. Backend may add __Host-oauth / __Host-login later. */
 export const ALLOWED_RESPONSE_COOKIES: readonly string[] = ["__Host-sid", "__Host-login"];
 /** Absolute redirect targets (origin + pathname, exact; any query allowed). */
@@ -31,13 +35,42 @@ const ROUTES: ReadonlyArray<{ methods: readonly string[]; path: RegExp }> = [
   { methods: ["POST"], path: /^\/api\/optouts\/signup$/ },
 ];
 
+/**
+ * Broker participation routes. Kept off `ROUTES` so the #24 drift fixture stays exact.
+ * Public reads need no session. Admin routes are session-gated in handle.ts.
+ */
+const BROKER_ROUTES: ReadonlyArray<{ kind: "public" | "admin"; methods: readonly string[]; path: RegExp }> = [
+  { kind: "public", methods: ["GET"], path: /^\/api\/brokers\/participation$/ },
+  { kind: "public", methods: ["GET"], path: /^\/api\/brokers\/live-feed$/ },
+  { kind: "public", methods: ["GET"], path: /^\/api\/brokers\/live-feed\/kit\.csv$/ },
+  { kind: "public", methods: ["GET"], path: /^\/api\/brokers\/live-feed\/manifest\.json$/ },
+  { kind: "admin", methods: ["GET"], path: /^\/api\/admin\/brokers$/ },
+  { kind: "admin", methods: ["GET"], path: /^\/api\/admin\/brokers\/\d{4,12}$/ },
+  { kind: "admin", methods: ["POST"], path: /^\/api\/admin\/brokers\/events$/ },
+  { kind: "admin", methods: ["POST"], path: /^\/api\/admin\/brokers\/import$/ },
+  { kind: "admin", methods: ["POST"], path: /^\/api\/admin\/brokers\/evidence$/ },
+  { kind: "admin", methods: ["POST"], path: /^\/api\/admin\/brokers\/delivery$/ },
+];
+
 /** Flattened [METHOD, path regex source] pairs, for the drift test against #24's router. */
 export function proxyRouteTable(): Array<[string, string]> {
   return ROUTES.flatMap((route) => route.methods.map((m): [string, string] => [m, route.path.source.replace(/\\\//g, "/")]));
 }
 
+export function brokerProxyKind(method: string, pathname: string): "public" | "admin" | null {
+  return BROKER_ROUTES.find((route) => route.methods.includes(method) && route.path.test(pathname))?.kind ?? null;
+}
+
 export function proxyAllowed(method: string, pathname: string): boolean {
-  return ROUTES.some((route) => route.methods.includes(method) && route.path.test(pathname));
+  if (ROUTES.some((route) => route.methods.includes(method) && route.path.test(pathname))) return true;
+  return brokerProxyKind(method, pathname) !== null;
+}
+
+/** Signed-body cap. Import and evidence are raised; every other proxied route stays at 64 KB. */
+export function proxyBodyLimit(method: string, pathname: string): number {
+  if (method === "POST" && pathname === "/api/admin/brokers/import") return IMPORT_MAX_PROXY_BODY_BYTES;
+  if (method === "POST" && pathname === "/api/admin/brokers/evidence") return EVIDENCE_MAX_PROXY_BODY_BYTES;
+  return MAX_PROXY_BODY_BYTES;
 }
 
 type Incoming = {
@@ -127,9 +160,11 @@ export async function prepareProxy(
   const contentType = request.headers.get("content-type");
   const accept = request.headers.get("accept");
   if ((contentType && contentType.length > 256) || (accept && accept.length > 256)) return { ok: false, code: "bad_request" };
+  const url = new URL(request.url);
+  const limit = proxyBodyLimit(request.method, url.pathname);
   const declared = request.headers.get("content-length");
-  if (declared !== null && Number(declared) > MAX_PROXY_BODY_BYTES) return { ok: false, code: "payload_too_large" };
-  const body = SAFE.has(request.method) ? new Uint8Array(0) : await readCapped(request.body, MAX_PROXY_BODY_BYTES);
+  if (declared !== null && Number(declared) > limit) return { ok: false, code: "payload_too_large" };
+  const body = SAFE.has(request.method) ? new Uint8Array(0) : await readCapped(request.body, limit);
   if (body === null) return { ok: false, code: "payload_too_large" };
   let signer: ProxySigner;
   try {
@@ -182,6 +217,35 @@ export function filterResponse(response: Response, ownUrl: string): Response {
   headers.set("cache-control", "no-store");
   headers.set("x-robots-tag", "noindex");
   return new Response(response.body, { status: response.status, headers });
+}
+
+const PUBLIC_CACHE = /^public, max-age=\d+(, stale-while-revalidate=\d+)?$/;
+
+/**
+ * Public broker reads are cacheable. Pass a public Cache-Control through, and the kit checksum.
+ * Anything else (errors, unexpected directives) is no-store. No Set-Cookie and no robots tag.
+ */
+export function filterPublicBrokerResponse(response: Response): Response {
+  const headers = new Headers();
+  for (const name of ["content-type", "retry-after", "content-disposition"]) {
+    const value = response.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
+  const cache = response.headers.get("cache-control") ?? "";
+  headers.set("cache-control", PUBLIC_CACHE.test(cache) ? cache : "no-store");
+  const sha = response.headers.get("x-content-sha256");
+  if (sha && /^[0-9a-f]{64}$/.test(sha)) headers.set("x-content-sha256", sha);
+  if (response.headers.get("x-content-type-options") === "nosniff") headers.set("x-content-type-options", "nosniff");
+  return new Response(response.body, { status: response.status, headers });
+}
+
+/** Admin broker responses stay uncacheable and out of search indexes, including error statuses. */
+export function filterAdminBrokerResponse(response: Response, ownUrl: string): Response {
+  const filtered = filterResponse(response, ownUrl);
+  const headers = new Headers(filtered.headers);
+  headers.set("cache-control", "no-store");
+  headers.set("x-robots-tag", "noindex, nofollow");
+  return new Response(filtered.body, { status: filtered.status, headers });
 }
 
 /** __Host- rules: Path=/, Secure, HttpOnly, and no Domain. */
