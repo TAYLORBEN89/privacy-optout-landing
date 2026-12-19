@@ -15,45 +15,40 @@ export const INTEGRATION_SUPPORT =
   "The DROP Texas team offers free integration support to help a broker connect to the DROP Texas format. That assistance covers the DROP Texas format only. Each broker remains responsible for its own internal systems and legal compliance. This assistance is not legal advice.";
 
 export const METHODOLOGY_NOTE =
-  "DROP Texas is a private voluntary program, not a government agency. Company names and registration numbers come from the Texas Secretary of State data broker registry. An initial message and up to two follow-ups are logged. Statuses reflect voluntary participation only, not a legal compliance finding. A request to stop outreach mail does not set the status to Declined, and the earlier status stays. The reply date is shown only when the status is Joined or Declined. Email help@droptexas.com to ask for a correction.";
+  "DROP Texas is a private voluntary program, not a government agency. Company names and registration numbers come from the Texas Secretary of State data broker registry. An initial message and up to two follow-ups are logged. Statuses reflect voluntary participation only, not a legal compliance finding. A request to stop outreach mail does not set the status to Declined, and the earlier status stays. The reply date is shown only when the status is Joined or Declined. Email info@droptexas.com to ask for a correction.";
 
 export const OUTREACH_FROM = "DROP Texas <info@droptexas.com>";
 export const OUTREACH_REPLY_TO = "broker-{{registration_id}}@outreach.droptexas.com";
 
-export const INITIAL_INVITATION = `Subject: Free one-click hash opt-out system for {{broker_name}} (DROP Texas)
+export const INITIAL_INVITATION = `Subject: Making data removal actually work for Texas citizens — {{broker_name}}
 
 Hello {{broker_name}} team,
 
-DROP Texas, an independent nongovernment project, invites {{broker_name}} (Texas SOS Registration #{{registration_id}}) to adopt our free, working hash-matching system supporting Texans' deletion and sale/targeted-advertising opt-out rights under the Texas Data Privacy and Security Act (TDPSA).
+Texas law gives residents the right to request deletion and opt out of data sales, and the state lists hundreds of registered data brokers — yet there is no single standard for submitting requests. In practice, Texans have to track down hundreds of different forms one by one, which makes a real right nearly impossible to use.
 
-We are not fighting for people to use our platform, we are fighting for citizens' right to request removal of their information. Our goal: One place. One form. One click.
+DROP Texas is an independent, nongovernment project built to fix that. We are not fighting for people to use our platform — we are fighting for citizens' right to request removal of their information. Our goal is simple: One place. One form. One click.
 
-The system is ready to test today, with both a plain-English guide for engineers and a structured step-by-step specification built for AI coding agents. Our team also offers free integration support to help your team connect to the specification (assistance covers integration with the DROP Texas format only; each broker remains responsible for its own internal systems and legal compliance).
+We've built a free, working hash-matching feed (modeled on California's DROP specification, with a plain-English guide, AI-agent spec, and free integration support) so brokers can receive monthly opt-out and deletion lists without handling raw consumer lists in transit. You can see how it works at https://droptexas.com/brokers.
 
-How to get started:
-1. Reply **JOIN** (with a technical contact) or **DECLINE** to this email.
-2. Download the synthetic test file, human guide, and AI-agent spec at https://droptexas.com/brokers (or https://droptexas.com/for-brokers).
-3. Test local SHA-256 matching against the synthetic file — no consumer data is exchanged during testing.
-4. Once onboarded, retrieve monthly hashed lists with broker-specific credentials and process applicable deletion or opt-out matches within your own systems.
-5. Upload an \`Id,Status\` CSV by the manifest deadline (\`2\` exempt; \`3\` deleted; \`4\` shared-identifier opt-out; \`5\` not found).
+Right now, we just have one question: is {{broker_name}} (Texas SOS Registration #{{registration_id}}) interested in helping make one-click removal possible for Texas citizens?
 
-To maintain a transparent public record for Texas citizens and legislators, https://droptexas.com/brokers publishes factual participation statuses (**Joined**, **Declined**, **No response yet**, or **Undeliverable/Bounced**) along with contact dates. These statuses reflect voluntary participation only, not a legal compliance finding. Email help@droptexas.com at any time to update or correct your record.
+Just reply YES (with the best contact on your team) or NO. We publish factual participation statuses (Joined, Declined, or No response yet) at https://droptexas.com/brokers as a public record for Texans and legislators — voluntary participation only, not a legal compliance finding. Email info@droptexas.com anytime to update your record.
 
 DROP Texas
 info@droptexas.com
 Reply STOP to opt out of future outreach emails.`;
 
-export const FOLLOW_UP = `Subject: Follow-up: Free hash opt-out system for {{broker_name}} (DROP Texas)
+export const FOLLOW_UP = `Subject: Follow-up: Making data removal actually work for Texas citizens — {{broker_name}}
 
 Hello {{broker_name}} team,
 
-Following up on our {{first_contact_date}} invitation for {{broker_name}} (Texas SOS Registration #{{registration_id}}) to test DROP Texas's free hash-matching opt-out system supporting Texans' TDPSA deletion and opt-out rights.
+Following up on our {{first_contact_date}} note for {{broker_name}} (Texas SOS Registration #{{registration_id}}). Is your team interested in helping make one-click deletion and opt-out requests possible for Texas citizens through DROP Texas's free hash-matching feed?
 
-Please reply **JOIN** with a technical contact (or **DECLINE**). If another team handles privacy or engineering integrations, please forward this note to them.
+Just reply YES (with a technical or privacy contact) or NO. If another team handles privacy or engineering integrations, please forward this note to them.
 
-The downloadable synthetic test file, plain-English guide, and AI-agent specification are live at https://droptexas.com/brokers, and our team offers free integration support to help you connect. Brokers run matching and handle applicable deletions or opt-outs within their own systems.
+The downloadable synthetic test file, plain-English guide, and AI-agent specification are live at https://droptexas.com/brokers, and our team offers free integration support to help you connect (integration with the DROP Texas format only; this assistance is not legal advice).
 
-Factual participation statuses (**Joined**, **Declined**, or **No response yet**, with dates) are published at https://droptexas.com/brokers as a public record for Texans and legislators. "No response yet" is not a finding of refusal or legal noncompliance. Email help@droptexas.com to update or correct your record.
+Factual participation statuses (Joined, Declined, or No response yet, with dates) are published at https://droptexas.com/brokers as a public record for Texans and legislators. "No response yet" is not a finding of refusal or legal noncompliance. Email info@droptexas.com anytime to update or correct your record.
 
 DROP Texas
 info@droptexas.com

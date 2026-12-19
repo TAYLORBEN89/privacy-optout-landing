@@ -66,7 +66,7 @@ describe("Texas Proposal page", () => {
     expect(screen.getByRole("link", { name: "Business and Commerce Code chapter 510" }).getAttribute("href")).toContain(
       "BC.510.htm",
     );
-    expect(document.body.textContent).toContain("help@droptexas.com");
+    expect(document.body.textContent).toContain("info@droptexas.com");
   });
 
   it("states what Texas law leaves out inside the rights section", () => {

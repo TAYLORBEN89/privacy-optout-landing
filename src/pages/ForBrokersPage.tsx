@@ -135,7 +135,7 @@ export function ForBrokersPage() {
             Starter kit on GitHub
           </a>
         </p>
-        <p>Questions: help@droptexas.com.</p>
+        <p>Questions: info@droptexas.com.</p>
       </section>
 
       <p className="independence">{DISCLAIMER}</p>

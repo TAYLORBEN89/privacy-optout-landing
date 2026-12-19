@@ -58,7 +58,7 @@ Timestamps are ISO-8601 UTC (`2026-11-01T00:00:00.000Z`) or null. `registry_date
 
 The serializer copies only those fields. It does not return `public_ok`, staff addresses, notes, message hashes, or R2 keys.
 
-Landing: fetch this JSON server-side or from the browser (allowlisted origin) and render `/brokers`. Link the methodology. Point corrections to help@droptexas.com.
+Landing: fetch this JSON server-side or from the browser (allowlisted origin) and render `/brokers`. Link the methodology. Point corrections to info@droptexas.com.
 
 ## Live feed
 

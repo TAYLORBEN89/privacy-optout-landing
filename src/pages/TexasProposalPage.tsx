@@ -154,7 +154,7 @@ export function TexasProposalPage() {
       <section aria-labelledby="support-heading">
         <h2 id="support-heading">Support the Texas Proposal</h2>
         <p>
-          If you support this goal, share the page and write to help@droptexas.com. The{" "}
+          If you support this goal, share the page and write to info@droptexas.com. The{" "}
           <AppLink href="/share">share page</AppLink> has the link to copy.
         </p>
       </section>

@@ -131,14 +131,15 @@ describe("/brokers participation", () => {
     expect(document.body.textContent).toContain("This assistance is not legal advice.");
     expect(document.body.textContent).toContain("does not set the status to Declined");
     expect(document.body.textContent).toContain("Our goal: One place. One form. One click.");
-    expect(INITIAL_INVITATION).toContain("Subject: Free one-click hash opt-out system for {{broker_name}} (DROP Texas)");
-    expect(FOLLOW_UP).toContain("Subject: Follow-up: Free hash opt-out system for {{broker_name}} (DROP Texas)");
+    expect(INITIAL_INVITATION).toContain("Subject: Making data removal actually work for Texas citizens — {{broker_name}}");
+    expect(FOLLOW_UP).toContain("Subject: Follow-up: Making data removal actually work for Texas citizens — {{broker_name}}");
     expect(document.body.textContent).toContain(INITIAL_INVITATION);
     expect(document.body.textContent).toContain(FOLLOW_UP);
     expect(document.body.textContent).toContain("not a government agency");
     expect(document.body.textContent).toContain("up to two follow-ups");
     expect(document.body.textContent).toContain("not a legal compliance finding");
-    expect(document.body.textContent).toContain("help@droptexas.com");
+    expect(document.body.textContent).toContain("info@droptexas.com");
+    expect(document.body.textContent).not.toContain(["help", "droptexas.com"].join("@"));
     expect(document.body.innerHTML).not.toContain("/api/admin/brokers");
   });
 

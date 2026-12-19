@@ -72,7 +72,7 @@ function ParticipationRecord({ state }: { state: ViewState }) {
       {state.status === "error" ? (
         <p className="participation-fallback">
           Participation records could not be loaded. Counts and the company table appear when the feed responds. Email
-          help@droptexas.com if this page stays empty.
+          info@droptexas.com if this page stays empty.
         </p>
       ) : null}
       {state.status === "ready" ? (
