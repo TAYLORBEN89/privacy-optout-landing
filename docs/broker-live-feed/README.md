@@ -20,7 +20,7 @@ Status is computed only from the event log:
 
 `responded_at` is set only for Joined and Declined. A reply that does not record one of those decisions stays in the admin log and does not fill `responded_at`. An `opt_out` event means outreach mail should stop. It does not change the participation status.
 
-An initial message and up to two follow-ups are logged by hand. A later correction replaces the label and keeps the earlier events. A broker can ask for a correction by emailing help@droptexas.com.
+An initial message and up to two follow-ups are logged by hand. A later correction replaces the label and keeps the earlier events. A broker can ask for a correction by emailing info@droptexas.com.
 
 The response is cacheable: `Cache-Control: public, max-age=300, stale-while-revalidate=3600`.
 

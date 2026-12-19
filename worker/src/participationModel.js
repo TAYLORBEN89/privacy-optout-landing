@@ -4,7 +4,7 @@
 export const REGISTRY_URL = 'https://texas-sos.appianportalsgov.com/data-broker-registry';
 export const REGISTRY_LABEL = 'Texas SOS data broker registry';
 export const METHODOLOGY =
-  'DROP Texas is a private voluntary program, not a government agency. Each status is derived only from logged outreach events: an initial message and up to two follow-ups, plus any reply. A broker can ask for a correction by emailing help@droptexas.com. Corrections are logged with a date. Company names and registration numbers come from the Texas Secretary of State data broker registry.';
+  'DROP Texas is a private voluntary program, not a government agency. Each status is derived only from logged outreach events: an initial message and up to two follow-ups, plus any reply. A broker can ask for a correction by emailing info@droptexas.com. Corrections are logged with a date. Company names and registration numbers come from the Texas Secretary of State data broker registry.';
 export const LIVE_FEED_NOTICE =
   'DROP Texas is a private voluntary program, not a government agency. The live feed is an HTTPS download of hash-only deletion lists. Lists are not emailed. A broker checks the file checksum, then compares the hashes with hashes of its own records.';
 
