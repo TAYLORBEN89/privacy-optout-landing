@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import worker from '../src/index.js';
 import { sha256Hex, randomToken } from '../src/crypto.js';
 import { insertUserRow } from './userFixture.js';
-import { parseCsv, planImport, deriveParticipation, METHODOLOGY, LIVE_FEED_NOTICE } from '../src/participationModel.js';
+import { parseCsv, planImport, deriveParticipation, toPublicBroker, METHODOLOGY, LIVE_FEED_NOTICE } from '../src/participationModel.js';
 import { SYNTHETIC_LIST_CSV, SYNTHETIC_LIST_SHA256, SYNTHETIC_MANIFEST_JSON } from '../src/liveFeedKit.js';
 import { handleOutreachEmail, FORWARD_TO } from '../src/outreachEmail.js';
 import { buildList, saveList } from '../src/hashEngine.js';
@@ -171,7 +171,7 @@ describe('public participation', () => {
     expect((await ev({ registration_id: '90000301', type: 'sent', occurred_at: '2026-11-01T00:00:00Z' })).status).toBe(201);
     expect((await ev({ registration_id: '90000301', type: 'reply', occurred_at: '2026-11-20T00:00:00Z', note: 'joined' })).status).toBe(201);
     expect((await ev({ registration_id: '90000302', type: 'sent', occurred_at: '2026-11-01T00:00:00Z' })).status).toBe(201);
-    expect((await ev({ registration_id: '90000302', type: 'opt_out', occurred_at: '2026-11-21T00:00:00Z' })).status).toBe(201);
+    expect((await ev({ registration_id: '90000302', type: 'reply', occurred_at: '2026-11-21T00:00:00Z', note: 'declined' })).status).toBe(201);
     expect((await ev({ registration_id: '90000303', type: 'sent', occurred_at: '2026-11-02T00:00:00Z' })).status).toBe(201);
     expect((await ev({ registration_id: '90000303', type: 'followup_1', occurred_at: '2026-11-09T00:00:00Z' })).status).toBe(201);
     expect((await ev({ registration_id: '90000304', type: 'sent', occurred_at: '2026-11-03T00:00:00Z' })).status).toBe(201);
@@ -199,6 +199,7 @@ describe('public participation', () => {
     expect(byId['90000301'].public_privacy_email).toBe('privacy@joined.example');
     expect(byId['90000301'].responded_at).toBe('2026-11-20T00:00:00.000Z');
     expect(byId['90000302'].status).toBe('Declined');
+    expect(byId['90000302'].responded_at).toBe('2026-11-21T00:00:00.000Z');
     expect(byId['90000303'].status).toBe('No response yet');
     expect(byId['90000303'].first_contacted_at).toBe('2026-11-02T00:00:00.000Z');
     expect(byId['90000303'].last_followup_at).toBe('2026-11-09T00:00:00.000Z');
@@ -334,7 +335,9 @@ describe('evidence and email routing', () => {
     expect(row.evidence_r2_key).toMatch(/^outreach\/90000202\//);
     const pub = await (await call('/api/brokers/participation')).text();
     expect(pub).not.toContain(row.evidence_r2_key);
-    expect(JSON.parse(pub).brokers.find((b) => b.registration_id === '90000202').status).toBe('No response yet');
+    const inbound = JSON.parse(pub).brokers.find((b) => b.registration_id === '90000202');
+    expect(inbound.status).toBe('No response yet');
+    expect(inbound.responded_at).toBeNull();
 
     const again = msg('broker-90000202@outreach.droptexas.com', { body: 'Synthetic inbound fixture.\r\n' });
     expect((await handleOutreachEmail(again, env)).duplicate).toBe(true);
@@ -406,6 +409,45 @@ describe('live feed', () => {
   });
 });
 
+describe('public request_url', () => {
+  const derived = { status: 'Not yet contacted', status_key: 'not_contacted', first_contacted_at: null, last_followup_at: null, responded_at: null, delivered: false };
+  const row = (request_url, public_ok = 0) => ({
+    name: 'Hidden Staff LLC', registration_id: '90000307', registry_source: 'Texas SOS data broker registry',
+    registry_date: '2026-11-04', public_ok, privacy_email: 'casey.nguyen@staff.example', request_url,
+  });
+
+  it('omits an email request value on a public_ok=no row, and any non-http or userinfo URL', async () => {
+    const hidden = toPublicBroker(row('casey.nguyen@staff.example'), derived);
+    expect(hidden.request_url).toBeUndefined();
+    expect(hidden.public_privacy_email).toBeUndefined();
+    expect(JSON.stringify(hidden)).not.toContain('casey.nguyen@staff.example');
+    expect(JSON.stringify(hidden)).not.toContain('@');
+    for (const bad of [
+      'mailto:privacy@acme.example',
+      'javascript:alert(1)',
+      'example.com/privacy',
+      'http://user:pass@example.com/privacy',
+      'https://user@example.com/privacy',
+      'https://example.com/path?e=a@b.com',
+    ]) {
+      expect(toPublicBroker(row(bad, 1), derived).request_url, bad).toBeUndefined();
+    }
+    expect(toPublicBroker(row('https://hidden.example/privacy', 0), derived).request_url).toBe('https://hidden.example/privacy');
+    expect(toPublicBroker(row('http://hidden.example/privacy', 1), derived).request_url).toBe('http://hidden.example/privacy');
+
+    await env.DB.prepare(
+      `INSERT INTO registry_brokers (registration_id, name, privacy_email, request_url, registry_source, registry_date, public_ok, updated_at)
+       VALUES ('90000307', 'Hidden Staff LLC', 'casey.nguyen@staff.example', 'casey.nguyen@staff.example', 'Texas SOS data broker registry', '2026-11-04', 0, 1767225600)`,
+    ).run();
+    const text = await (await call('/api/brokers/participation')).text();
+    expect(text).not.toContain('casey.nguyen@staff.example');
+    expect(text).not.toContain('mailto:');
+    const listed = JSON.parse(text).brokers.find((b) => b.registration_id === '90000307');
+    expect(listed.request_url).toBeUndefined();
+    expect(listed.public_privacy_email).toBeUndefined();
+  });
+});
+
 describe('status derivation', () => {
   it('lets a later contact clear a bounce and a later correction restore a label', () => {
     const sent = { id: 1, type: 'sent', occurred_at: 100 };
@@ -421,7 +463,36 @@ describe('status derivation', () => {
     expect(deriveParticipation([sent, joined]).status).toBe('Joined');
     expect(deriveParticipation([sent, joined, bounce]).status).toBe('Joined');
     expect(deriveParticipation([sent, joined, fix]).status).toBe('Declined');
-    expect(deriveParticipation([sent, joined, fix, { id: 6, type: 'correction', occurred_at: 600, note: 'not_contacted' }]).status).toBe('Not yet contacted');
+    const withdrawn = deriveParticipation([sent, joined, fix, { id: 6, type: 'correction', occurred_at: 600, note: 'not_contacted' }]);
+    expect(withdrawn.status).toBe('Not yet contacted');
+    expect(withdrawn.responded_at).toBeNull();
+  });
+
+  it('keeps the prior status when outreach mail is stopped', () => {
+    const sent = { id: 1, type: 'sent', occurred_at: 100 };
+    const stop = { id: 2, type: 'opt_out', occurred_at: 200 };
+    const waiting = deriveParticipation([sent, stop]);
+    expect(waiting.status).toBe('No response yet');
+    expect(waiting.responded_at).toBeNull();
+    const joined = { id: 2, type: 'reply', occurred_at: 150, note: 'joined' };
+    expect(deriveParticipation([sent, joined, { id: 3, type: 'opt_out', occurred_at: 250 }]).status).toBe('Joined');
+    expect(deriveParticipation([stop]).status).toBe('Not yet contacted');
+  });
+
+  it('sets responded_at only for a Joined or Declined decision', () => {
+    const sent = { id: 1, type: 'sent', occurred_at: 100 };
+    const inbound = deriveParticipation([sent, { id: 2, type: 'reply', occurred_at: 200, note: 'inbound' }]);
+    expect(inbound.status).toBe('No response yet');
+    expect(inbound.responded_at).toBeNull();
+    const undecided = deriveParticipation([sent, { id: 2, type: 'reply', occurred_at: 200, note: null }]);
+    expect(undecided.status).toBe('No response yet');
+    expect(undecided.responded_at).toBeNull();
+    const joined = deriveParticipation([sent, { id: 2, type: 'reply', occurred_at: 300, note: 'joined' }]);
+    expect(joined.status).toBe('Joined');
+    expect(joined.responded_at).toBe(300);
+    const declined = deriveParticipation([sent, { id: 2, type: 'status_change', occurred_at: 400, note: 'declined' }]);
+    expect(declined.status).toBe('Declined');
+    expect(declined.responded_at).toBe(400);
   });
 
   it('plans a registry file without dropping a quoted field', () => {

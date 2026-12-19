@@ -179,7 +179,7 @@ Only these routes are forwarded; anything else is a 404 at the landing Worker an
 | GET | `/api/admin/brokers` | yes (admin session; do not link from public pages) |
 | GET | `/api/admin/brokers/{registration_id}` | yes (admin session) |
 | POST | `/api/admin/brokers/events` | yes (admin session; body cap 64 KB on the landing proxy) |
-| POST | `/api/admin/brokers/import` | yes (admin session; API accepts 2 MB, landing proxy is still 64 KB until that route's cap is raised) |
+| POST | `/api/admin/brokers/import` | yes (admin session; body cap 2 MB) |
 | POST | `/api/admin/brokers/evidence` | yes (admin session; API accepts 5 MB) |
 | POST | `/api/admin/brokers/delivery` | yes (admin session) |
 
@@ -194,7 +194,7 @@ Every route above is signed when the landing proxy forwards it (GETs included). 
   - `sig`: base64url without padding of HMAC-SHA256(key[kid], canonical), where canonical is
     `"v1\n" + kid + "\n" + METHOD + "\n" + pathname+search + "\n" + ts + "\n" + ip + "\n" + hex(SHA-256(body))`;
     `ip` = the exact `CF-Connecting-IP` header value sent ("" if absent); empty body = SHA-256("") = `e3b0c442...b855`.
-  - Body cap 64 KB (same as the landing side), checked before any hashing: larger = `413 {"error":"payload too large"}`.
+  - Body cap 64 KB on the shared routes, checked before any hashing: larger = `413 {"error":"payload too large"}`. `POST /api/admin/brokers/import` accepts 2 MB and `POST /api/admin/brokers/evidence` accepts 5 MB.
   - A request that carries `X-Internal-Auth` never falls back to CSRF: bad format, unknown kid, skew, route, method, path, query, body, IP or signature = `403 {"error":"forbidden"}` (constant-time compare; an unknown kid does the same HMAC work against a dummy key, so unknown kid and bad signature give byte-identical 403s, and the 413 never names a kid). Unsigned requests get the normal Origin + `X-CSRF-Token` checks, for direct traffic only.
   - Test vector (published, test-only key, **refused at load** if present in `INTERNAL_PROXY_KEYS`, as are keys under 32 bytes or equal to another secret: `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=`, kid `k1`, ts `1800000000`, ip `203.0.113.9`, `POST /api/account/export?x=1`, body `{"a":1}`): `v1.k1.1800000000.-uCux05nB_YSHLfLwqUuzii9ePuZ2QyIxdgq1kQRCZQ`.
 - Rotation: add the new key under a new kid on the API, then switch `INTERNAL_PROXY_ACTIVE_KID` on the landing Worker, wait > 60 s, then remove the old kid from both.

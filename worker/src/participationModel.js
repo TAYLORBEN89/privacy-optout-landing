@@ -96,7 +96,9 @@ function disposition(note) {
  * Walk events in (occurred_at, id) order.
  * Contact events move Not yet contacted / Undeliverable to No response yet and do not override Joined or Declined.
  * A later bounce does not override Joined or Declined.
- * reply notes joined|declined, opt_out, status_change, and correction set the label.
+ * A reply sets Joined or Declined only when its note is that decision. Any other reply is kept for the admin log.
+ * opt_out means outreach mail should stop. It does not change the participation status.
+ * status_change and correction set the label. responded_at is set only while the label is Joined or Declined.
  * A correction is just a later event, so the latest explicit label wins.
  */
 export function deriveParticipation(events) {
@@ -118,22 +120,23 @@ export function deriveParticipation(events) {
     }
     if (e.type === 'bounce' && status !== 'joined' && status !== 'declined') status = 'bounced';
     if (e.type === 'reply') {
-      if (responded == null || t < responded) responded = t;
       const d = disposition(e.note);
-      if (d === 'joined' || d === 'declined') status = d;
-      else if (status === 'not_contacted' || status === 'bounced') status = 'no_response';
+      if (d === 'joined' || d === 'declined') {
+        status = d;
+        if (responded == null || t < responded) responded = t;
+      } else if (status === 'not_contacted' || status === 'bounced') status = 'no_response';
     }
-    if (e.type === 'opt_out') {
-      status = 'declined';
-      if (responded == null || t < responded) responded = t;
-    }
+    // opt_out is recorded and does not change status or responded_at.
     if (e.type === 'status_change' || e.type === 'correction') {
       const d = disposition(e.note);
       if (!d) continue;
       status = d;
-      if ((d === 'joined' || d === 'declined') && (responded == null || t < responded)) responded = t;
+      if (d === 'joined' || d === 'declined') {
+        if (responded == null || t < responded) responded = t;
+      } else responded = null;
     }
   }
+  if (status !== 'joined' && status !== 'declined') responded = null;
   return {
     status: PUBLIC_STATUS[status],
     status_key: status,
@@ -142,6 +145,17 @@ export function deriveParticipation(events) {
     responded_at: responded,
     delivered,
   };
+}
+
+/** Public request links are http(s) only, with no userinfo and no "@" anywhere in the string. */
+export function publicRequestUrl(value) {
+  const s = String(value ?? '').trim();
+  if (!s || s.includes('@')) return null;
+  let url;
+  try { url = new URL(s); } catch { return null; }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (url.username || url.password) return null;
+  return s;
 }
 
 const iso = (sec) => (Number.isInteger(sec) ? new Date(sec * 1000).toISOString() : null);
@@ -159,7 +173,8 @@ export function toPublicBroker(row, derived) {
     responded_at: iso(derived.responded_at),
   };
   if (row.public_ok === 1 && row.privacy_email) out.public_privacy_email = row.privacy_email;
-  out.request_url = row.request_url || null;
+  const requestUrl = publicRequestUrl(row.request_url);
+  if (requestUrl) out.request_url = requestUrl;
   return out;
 }
 
