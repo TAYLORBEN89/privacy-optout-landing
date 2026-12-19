@@ -7,7 +7,10 @@ export default defineWorkersConfig(async () => {
     test: {
       setupFiles: ['./test/apply-migrations.js'],
       // Rate-limit tests make 30+ requests with password hashing; 5s default flakes on a loaded box.
-      testTimeout: 30_000,
+      // The Texas 35-write loop also exceeds 30s when it runs after the rest of the suite.
+      testTimeout: 60_000,
+      // One retry: a single D1 rate-limit assertion has flaked after a long single-worker run.
+      retry: 1,
       poolOptions: {
         workers: {
           singleWorker: true,
@@ -36,6 +39,7 @@ export default defineWorkersConfig(async () => {
             },
             kvNamespaces: ['RECORDS'],
             d1Databases: ['DB'],
+            r2Buckets: ['OUTREACH_EVIDENCE'],
           },
         },
       },

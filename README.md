@@ -172,8 +172,18 @@ Only these routes are forwarded; anything else is a 404 at the landing Worker an
 | POST | `/api/account/identities/{google\|microsoft}/link` | yes |
 | DELETE | `/api/account/identities/{google\|microsoft}` | yes |
 | POST | `/api/optouts/signup` | yes |
+| GET | `/api/brokers/participation` | yes (public read; no session) |
+| GET | `/api/brokers/live-feed` | yes (public read; no session) |
+| GET | `/api/brokers/live-feed/kit.csv` | yes (public read; no session) |
+| GET | `/api/brokers/live-feed/manifest.json` | yes (public read; no session) |
+| GET | `/api/admin/brokers` | yes (admin session; do not link from public pages) |
+| GET | `/api/admin/brokers/{registration_id}` | yes (admin session) |
+| POST | `/api/admin/brokers/events` | yes (admin session; body cap 64 KB on the landing proxy) |
+| POST | `/api/admin/brokers/import` | yes (admin session; API accepts 2 MB, landing proxy is still 64 KB until that route's cap is raised) |
+| POST | `/api/admin/brokers/evidence` | yes (admin session; API accepts 5 MB) |
+| POST | `/api/admin/brokers/delivery` | yes (admin session) |
 
-Every route above is signed (GETs included). Request headers the landing Worker sends upstream (build a fresh `Headers`; never copy the client's):
+Every route above is signed when the landing proxy forwards it (GETs included). `GET /api/brokers/participation`, `GET /api/brokers/live-feed`, and the two kit downloads do not require a session. The `/api/admin/brokers/*` routes require the admin account's session and send `X-Robots-Tag: noindex, nofollow`. Do not link them from a public page. Request headers the landing Worker sends upstream (build a fresh `Headers`; never copy the client's):
 - `Content-Type`, `Accept` (client values, <= 256 chars).
 - `Cookie: __Host-sid=<value>` only. The session is still required: the internal header does not authenticate a user.
 - `Origin: https://droptexas.com` (the landing Worker's own origin; must be in this API's `ALLOWED_ORIGIN`).
@@ -222,6 +232,19 @@ npm run check            # wrangler deploy --dry-run
   5. Remove the old kid from the map. Any credential still on it stops working.
 - Signups: the daily `signup_finish` job sets `finished_at` once every list a signup is on is 90 days old (45-day window + extension); signups then follow the 24-month clock. A finished signup that is re-listed is unfinished again until 90 days after the new list. Issuing a credential with `BROKER_CRED_KEYS` unset/invalid or `BROKER_CRED_ACTIVE_KID` not in the map returns `503 {"error":"broker_cred_misconfigured"}` (logged without key material). Texas broker requests stay at 3 years.
 - A failed list save is loud: a counts-only `list.save_failed` audit row, a `scheduled_job` error log for `broker_lists`, and the requests are listed again next run. Broker data ages from the finish point (status received, or list issue + 90 days), and download/credential audit history is dropped 24 months after each event.
+- **Live feed:** `GET /broker/v1/feed` (same credential as `GET /broker/v1/lists`) returns `{feed:"live", delivery:"https-pull", cadence:"monthly", lists:[manifests]}`. Lists are downloaded over HTTPS. They are not emailed. How-to for people and for agents, plus the synthetic kit: [docs/broker-live-feed/README.md](docs/broker-live-feed/README.md).
+
+## Broker participation tracker
+
+Public read: `GET /api/brokers/participation` (`Cache-Control: public, max-age=300, stale-while-revalidate=3600`). Status is derived only from `outreach_events` (migration `0015`). The consumer catalog table `brokers` is unchanged; SOS rows live in `registry_brokers`, keyed by `registration_id`.
+
+`public_ok = 0` contact addresses are stored for the admin account and are omitted from every public response. The public serializer copies an allow-list only.
+
+Admin routes (`/api/admin/brokers/*`) require a session for the admin account: `users.is_admin = 1` (set on the first `POST /admin/bootstrap` user) or `ADMIN_USER_ID` equal to that account's id. They send `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`. Import: `POST /api/admin/brokers/import?dry_run=1` with `text/csv`, or JSON `{"dry_run":true,"csv":"..."}`. Formats: SOS registry (`registration_id`, `public_ok`, …), outreach tracker (`first_contact_date`, `status`, …), and a mail log (`registration_id,type,occurred_at,message_sha256,note`). A dry run does not write. Duplicate company names in the tracker are reported as `ambiguous_name` unless the row includes `registration_id`.
+
+`outreach_events` is append-only (triggers reject UPDATE, DELETE, and REPLACE). Raw messages go to the private `OUTREACH_EVIDENCE` R2 binding (placeholder bucket, not created by this change). The inbound handler for `broker-<registration_id>@outreach.droptexas.com` is in the Worker `email()` export and is **not attached**. It does not touch apex mail. There is no third-party mail provider.
+
+Full request and response shapes: [docs/broker-live-feed/AGENT.md](docs/broker-live-feed/AGENT.md).
 
 ## Adding a new opt-out service
 Edit `src/services.js` and add an entry to `SERVICES`:

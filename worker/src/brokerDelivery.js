@@ -183,6 +183,16 @@ async function readCapped(req, max) {
   return new TextDecoder().decode(all);
 }
 
+// Complete lists for one broker: every item is stored and list.generated has been written.
+async function completeLists(env, brokerId) {
+  return (await env.DB.prepare(
+    `SELECT l.list_id, l.broker_id, l.list_type, l.version, l.created_at, l.response_due, l.row_count, l.sha256 FROM broker_lists l
+     WHERE l.broker_id = ?1 AND (SELECT COUNT(*) FROM broker_list_items i WHERE i.list_id = l.list_id) = l.row_count
+       AND EXISTS (SELECT 1 FROM broker_hash_audit a WHERE a.list_id = l.list_id AND a.event = 'list.generated')
+     ORDER BY l.created_at DESC, l.list_id LIMIT 200`,
+  ).bind(brokerId).all()).results;
+}
+
 // A list the broker may download: its own, and complete (all items stored + list.generated audit row written).
 async function ownList(env, listId, brokerId) {
   return env.DB.prepare(
@@ -269,13 +279,11 @@ export async function handleBroker(req, env, at = now()) {
   // ---- bearer-authenticated broker routes ----
   const cred = await authenticateBroker(env, req, at);
   if (!cred) return ERR[401]();
-  if (m === 'GET' && p === '/broker/v1/lists') {
-    const rows = (await env.DB.prepare(
-      `SELECT l.list_id, l.broker_id, l.list_type, l.version, l.created_at, l.response_due, l.row_count, l.sha256 FROM broker_lists l
-       WHERE l.broker_id = ?1 AND (SELECT COUNT(*) FROM broker_list_items i WHERE i.list_id = l.list_id) = l.row_count
-         AND EXISTS (SELECT 1 FROM broker_hash_audit a WHERE a.list_id = l.list_id AND a.event = 'list.generated')
-       ORDER BY l.created_at DESC, l.list_id LIMIT 200`,
-    ).bind(cred.broker_id).all()).results;
+  if (m === 'GET' && (p === '/broker/v1/lists' || p === '/broker/v1/feed')) {
+    const rows = await completeLists(env, cred.broker_id);
+    if (p === '/broker/v1/feed') {
+      return jsonRes({ feed: 'live', delivery: 'https-pull', cadence: 'monthly', lists: rows.map(manifestOf) });
+    }
     return jsonRes({ lists: rows.map(manifestOf) });
   }
   g = p.match(/^\/broker\/v1\/lists\/([a-z0-9_-]{1,80})\/(manifest|file|link|status)$/);

@@ -15,6 +15,7 @@ import {
 import { validateSignup } from './shared/signup.ts';
 import { toStoredSignup, readSignupPayload } from './signupPayload.js';
 import { INTERNAL_HEADER, TOO_LARGE, verifyInternal } from './internalAuth.js';
+import { isOutreachPath, handleOutreachApi } from './participation.js';
 
 const now = () => Math.floor(Date.now() / 1000);
 const NO_PASSWORD = '!';            // sentinel pw_hash for social-only users; verifyPassword() never accepts it
@@ -569,6 +570,18 @@ export async function handleApi(req, env) {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, '');
   const m = req.method;
+
+  // Participation is public. Admin registry routes set X-Robots-Tag themselves, including on auth failures.
+  if (isOutreachPath(path)) {
+    if (req.headers.has(INTERNAL_HEADER)) {
+      const v = await verifyInternal(req, env, path);
+      const robots = path.startsWith('/api/admin/') ? { 'X-Robots-Tag': 'noindex, nofollow' } : {};
+      if (v === TOO_LARGE) return json(ctx, { error: 'payload too large' }, 413, robots);
+      if (!v || typeof v !== 'object') return json(ctx, { error: 'forbidden' }, 403, robots);
+      ctx.internal = true; trustSignedIp(req, v.ip);
+    }
+    return handleOutreachApi(ctx);
+  }
 
   // Only Google and Microsoft are supported; Apple sign-in was removed, so /api/auth/apple/* is a plain 404.
   if (/^\/api\/(auth|account\/identities)\/apple(\/|$)/.test(path)) return json(ctx, { error: 'not found' }, 404);

@@ -538,8 +538,8 @@ async function bootstrap(ctx) {
   // Keys are required before the insert. A missing or reused key throws and nothing is written.
   const fields = await userEmailFields(ctx.env, id, email);
   const r = await ctx.env.DB.prepare(
-    `INSERT INTO users (id, email, email_hmac, email_enc, email_key_version, email_placeholder, pw_hash, created_at, last_active_at)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8 WHERE NOT EXISTS (SELECT 1 FROM users)`,
+    `INSERT INTO users (id, email, email_hmac, email_enc, email_key_version, email_placeholder, pw_hash, created_at, last_active_at, is_admin)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, 1 WHERE NOT EXISTS (SELECT 1 FROM users)`,
   ).bind(id, fields.stored, fields.hmac, fields.blob, fields.version, fields.placeholder, await hashPassword(password), t).run();
   if (r.meta.changes !== 1) return json(ctx, { error: 'not found' }, 404);
   await audit(ctx, id, 'user.bootstrap');

@@ -261,6 +261,7 @@ describe('first-user bootstrap', () => {
     expect(stored.email).toBe(stored.email_hmac);
     expect(stored.email_enc).not.toContain('@');
     expect(stored.email_key_version).toBe(1);
+    expect((await env.DB.prepare('SELECT is_admin FROM users').first()).is_admin).toBe(1);
     expect((await boot({ email: 'x@example.test', password: 'a-long-enough-password' })).status).toBe(404);
     const login = await req('POST', '/auth/login', { email: 'owner@example.test', password: 'a-long-enough-password' });
     expect((await login.json()).totp_enrollment_required).toBe(true);

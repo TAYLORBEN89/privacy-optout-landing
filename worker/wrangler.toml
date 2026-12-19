@@ -53,6 +53,12 @@ INACTIVE_MIN_NOTICE_DAYS = "14"
 # name = "MAILER"
 # remote = true
 
+# NOT ATTACHED. Inbound Email Routing for broker-<registration_id>@outreach.droptexas.com only.
+# The Worker email() handler stores the raw message and forwards a copy to info@droptexas.com.
+# Do not add this route, change MX, or touch apex iCloud Mail from this change.
+# When the owner attaches it later, the match is broker-*@outreach.droptexas.com -> this Worker.
+# There is no third-party SMTP provider.
+
 [[kv_namespaces]]
 binding = "RECORDS"
 # KV namespace privacy-dashboard-api-RECORDS (legacy records; rate limits moved to D1 in 0008)
@@ -64,6 +70,13 @@ binding = "DB"
 database_name = "privacy-dashboard"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
+
+# NOT CREATED. Private evidence for outreach replies (raw .eml). Do not create this bucket,
+# run a remote migration, or deploy this binding from the participation-tracker change.
+# Only hashes and dates are public. The key never appears on a public response.
+[[r2_buckets]]
+binding = "OUTREACH_EVIDENCE"
+bucket_name = "privacy-dashboard-outreach-evidence"
 
 [triggers]
 crons = ["0 8 * * *", "0 9 1 * *"]   # daily 08:00 UTC: purges (PII, sessions, audit, broker 24-month); 1st of month 09:00 UTC: broker lists
