@@ -256,12 +256,12 @@ These are real pages. The homepage does not use hash links for them.
 | `/help` | Help |
 | `/share` | Share |
 | `/brokers` | Broker participation and company notices |
-
-`/brokers` reads `GET /api/brokers/participation` in the browser. The human guide and the agent spec for the hash feed are in [docs/broker-live-feed/](docs/broker-live-feed/README.md). `/for-brokers` links to the same page and the same kit downloads.
 | `/privacy` | Privacy |
 | `/security` | Security |
 | `/about` | About |
 | `/texas-proposal` | The Texas Proposal |
+
+`/brokers` reads `GET /api/brokers/participation` in the browser. The human guide and the agent spec for the hash feed are in [docs/broker-live-feed/](docs/broker-live-feed/README.md). `/for-brokers` links to the same page and the same kit downloads.
 
 `/start` is the opt-out form. `/signin` is the sign-in page. `/account` is the account page.
 

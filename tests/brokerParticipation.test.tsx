@@ -82,6 +82,22 @@ describe("participation parser", () => {
     expect(parsed?.brokers[1]?.request_url).toBeUndefined();
   });
 
+  it("omits a non-http request URL and keeps the rest of the row", () => {
+    const parsed = parseParticipation({
+      ...snapshot(rows),
+      brokers: [
+        { ...rows[0], request_url: "acme.example/privacy" },
+        { ...rows[1], request_url: "javascript:alert(1)" },
+      ],
+    });
+    expect(parsed?.brokers).toHaveLength(2);
+    expect(parsed?.brokers[0]?.name).toBe("Acme Privacy, Inc.");
+    expect(parsed?.brokers[0]?.public_privacy_email).toBe("privacy@acme.example");
+    expect(parsed?.brokers[0]?.request_url).toBeUndefined();
+    expect(parsed?.brokers[1]?.request_url).toBeUndefined();
+    expect(JSON.stringify(parsed)).not.toContain("javascript:");
+  });
+
   it("rejects a payload that is missing a count", () => {
     const body = snapshot(rows) as unknown as { counts: Record<string, number> };
     delete body.counts.bounced;

@@ -95,8 +95,9 @@ function parseRow(value: unknown): PublicBrokerRow | null {
   const responded_at = isoOrNull(value.responded_at);
   if (first_contacted_at === undefined || last_followup_at === undefined || responded_at === undefined) return null;
   const email = publicEmail(value.public_privacy_email);
-  const request_url = httpUrl(value.request_url);
-  if (email === null || request_url === null) return null;
+  // A non-http request URL is left off that row. One bad registry link must not blank the table.
+  const request_url = httpUrl(value.request_url) ?? undefined;
+  if (email === null) return null;
   const row: PublicBrokerRow = {
     name,
     registration_id,
