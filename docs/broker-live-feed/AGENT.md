@@ -52,6 +52,8 @@ No session. Cacheable.
 
 Status strings are exactly: `Joined`, `Declined`, `No response yet`, `Undeliverable/Bounced`, `Not yet contacted`.
 
+`responded_at` is set only when the status is `Joined` or `Declined`. A `reply` that does not carry one of those decisions is still stored for the admin account. An `opt_out` event means outreach mail should stop and does not change the status. `request_url` is present only when the stored value is `http:` or `https:`, has no userinfo, and contains no `@`.
+
 Timestamps are ISO-8601 UTC (`2026-11-01T00:00:00.000Z`) or null. `registry_date` is `YYYY-MM-DD`.
 
 The serializer copies only those fields. It does not return `public_ok`, staff addresses, notes, message hashes, or R2 keys.
@@ -190,7 +192,7 @@ Omit `dry_run` only when the preview is acceptable. Re-running a file is idempot
 }
 ```
 
-The API accepts an import up to 2 MB and an evidence body up to 5 MB. The landing proxy still caps signed bodies at 64 KB except where its own cap is raised for these two paths. A full SOS export is about 135 KB.
+`POST /api/admin/brokers/import` accepts a body up to 2 MB. `POST /api/admin/brokers/evidence` accepts a body up to 5 MB. Other signed routes stay at 64 KB. A full SOS export is about 135 KB.
 
 Three formats, chosen from the header:
 

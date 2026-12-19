@@ -12,14 +12,13 @@ export const PARTICIPATION_PATH = "/api/brokers/participation";
 export const KIT_SHA256 = "eca97393d3deabd5a29b94908433ac0902cd5d24606d37ae7d44b6bb1f033064";
 
 export const INTEGRATION_SUPPORT =
-  "The DROP Texas team offers free integration support to help a broker connect to the DROP Texas format. That assistance covers the DROP Texas format only. Each broker remains responsible for its own internal systems and legal compliance.";
+  "The DROP Texas team offers free integration support to help a broker connect to the DROP Texas format. That assistance covers the DROP Texas format only. Each broker remains responsible for its own internal systems and legal compliance. This assistance is not legal advice.";
 
 export const METHODOLOGY_NOTE =
-  "DROP Texas is a private voluntary program, not a government agency. Company names and registration numbers come from the Texas Secretary of State data broker registry. An initial message and up to two follow-ups are logged. Statuses reflect voluntary participation only, not a legal compliance finding. Email help@droptexas.com to ask for a correction.";
+  "DROP Texas is a private voluntary program, not a government agency. Company names and registration numbers come from the Texas Secretary of State data broker registry. An initial message and up to two follow-ups are logged. Statuses reflect voluntary participation only, not a legal compliance finding. A request to stop outreach mail does not set the status to Declined, and the earlier status stays. The reply date is shown only when the status is Joined or Declined. Email help@droptexas.com to ask for a correction.";
 
 export const OUTREACH_FROM = "DROP Texas <info@droptexas.com>";
 export const OUTREACH_REPLY_TO = "broker-{{registration_id}}@outreach.droptexas.com";
-export const ORGANIZATIONAL_MAILING_ADDRESS = "[Organizational mailing address]";
 
 export const INITIAL_INVITATION = `Subject: Free one-click hash opt-out system for {{broker_name}} (DROP Texas)
 
@@ -42,7 +41,6 @@ To maintain a transparent public record for Texas citizens and legislators, http
 
 DROP Texas
 info@droptexas.com
-${ORGANIZATIONAL_MAILING_ADDRESS}
 Reply STOP to opt out of future outreach emails.`;
 
 export const FOLLOW_UP = `Subject: Follow-up: Free hash opt-out system for {{broker_name}} (DROP Texas)
@@ -59,7 +57,6 @@ Factual participation statuses (**Joined**, **Declined**, or **No response yet**
 
 DROP Texas
 info@droptexas.com
-${ORGANIZATIONAL_MAILING_ADDRESS}
 Reply STOP to opt out of future outreach emails.`;
 
 export const FEED_SPEC = `Public description: GET /api/brokers/live-feed

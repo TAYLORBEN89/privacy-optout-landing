@@ -108,6 +108,30 @@ export function TexasProposalPage() {
           doing. That is a practical burden for everyday Texans. It is not a claim that the TDPSA
           cannot be enforced.
         </p>
+        <h3>What Texas law leaves out</h3>
+        <p>
+          Texas law sets the headline rights and the 45-day clock, but leaves the mechanics and enforcement largely out
+          of consumers' hands:
+        </p>
+        <ul>
+          <li>
+            <strong>No technical standard (§541.055):</strong> Each company chooses its own "two or more secure and
+            reliable methods" and its own "commercially reasonable" identity checks. There is no required form, no
+            shared portal, no API, and no state agency with rulemaking authority under Chapter 541 to set technical
+            standards.
+          </li>
+          <li>
+            <strong>No authorized agents for deletion (§541.055(e)):</strong> Texans can designate an authorized agent
+            or use a browser or device opt-out signal only to opt out of data sales and targeted advertising — not to
+            request deletion.
+          </li>
+          <li>
+            <strong>No private right of action (§541.156):</strong> Individuals cannot sue or collect fines directly
+            when a broker ignores a request. Only the Texas Attorney General can enforce Chapter 541 (after a 30-day
+            notice and cure window, up to $7,500 per violation paid to the state) or Chapter 510 ($100 per day for
+            registration or notice violations, capped at $10,000 per 12 months, paid to the state).
+          </li>
+        </ul>
       </section>
 
       <section aria-labelledby="plan-heading">

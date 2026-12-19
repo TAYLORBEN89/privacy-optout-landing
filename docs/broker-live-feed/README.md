@@ -6,7 +6,7 @@ DROP Texas is a private voluntary program. It is not a government agency. This n
 
 `GET /api/brokers/participation` returns one row per company on the Texas Secretary of State data broker registry.
 
-Each row shows the company name, registration number, registry source and date, a status, the dates of the first message, the latest follow-up, and any reply, a request URL when the registry lists one, and a company privacy address **only when that address is a generic company address** (`public_ok = yes`). A personal or unclear address is stored for the program operator and is left off the public response. The page does not show staff names, message text, or file locations.
+Each row shows the company name, registration number, registry source and date, a status, the dates of the first message and the latest follow-up, the decision date when the status is Joined or Declined, an `http` or `https` request URL when the registry lists one, and a company privacy address **only when that address is a generic company address** (`public_ok = yes`). A personal or unclear address is stored for the program operator and is left off the public response. A request value that is not an `http` or `https` URL, or that contains `@`, is left off too. The page does not show staff names, message text, or file locations.
 
 Status is computed only from the event log:
 
@@ -16,7 +16,9 @@ Status is computed only from the event log:
 | No response yet | A message or follow-up was logged, and no join or decline has been logged |
 | Undeliverable/Bounced | The latest delivery outcome is a bounce, and no join or decline has been logged |
 | Joined | A logged reply, status change, or correction says `joined` |
-| Declined | A logged reply, opt-out, status change, or correction says `declined` |
+| Declined | A logged reply, status change, or correction says `declined` |
+
+`responded_at` is set only for Joined and Declined. A reply that does not record one of those decisions stays in the admin log and does not fill `responded_at`. An `opt_out` event means outreach mail should stop. It does not change the participation status.
 
 An initial message and up to two follow-ups are logged by hand. A later correction replaces the label and keeps the earlier events. A broker can ask for a correction by emailing help@droptexas.com.
 

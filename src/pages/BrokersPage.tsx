@@ -9,13 +9,13 @@ import {
   KIT_MANIFEST_PATH,
   KIT_SHA256,
   METHODOLOGY_NOTE,
-  ORGANIZATIONAL_MAILING_ADDRESS,
   OUTREACH_FROM,
   OUTREACH_REPLY_TO,
   POLICY_FRAMING,
   PUBLIC_FEED_PATH,
 } from "../data/brokerFeed";
 import { DISCLAIMER } from "../copy";
+import { AppLink } from "../router";
 import {
   COUNT_KEYS,
   PARTICIPATION_STATUSES,
@@ -65,6 +65,9 @@ function ParticipationRecord({ state }: { state: ViewState }) {
   return (
     <section className="panel participation-record" aria-labelledby="participation-record-title" aria-busy={state.status === "loading"}>
       <h2 id="participation-record-title">Participation counts</h2>
+      <p>
+        Texas law sets no single request standard and gives individuals no direct enforcement remedy (<AppLink href="/texas-proposal">read the statutory gaps on The Texas Proposal</AppLink>), which is why this tracker documents whether registered brokers will voluntarily adopt one free, standardized feed.
+      </p>
       {state.status === "loading" ? <p className="participation-fallback">Loading participation records.</p> : null}
       {state.status === "error" ? (
         <p className="participation-fallback">
@@ -269,8 +272,7 @@ export function BrokersPage() {
         <h2 id="outreach-title">Outreach message</h2>
         <p>
           This is the message template for the initial invitation and one follow-up. This page does not send it.
-          From: {OUTREACH_FROM}. Reply-To: {OUTREACH_REPLY_TO}. The mailing line is the placeholder{" "}
-          {ORGANIZATIONAL_MAILING_ADDRESS}.
+          From: {OUTREACH_FROM}. Reply-To: {OUTREACH_REPLY_TO}.
         </p>
         <h3>Initial invitation</h3>
         <pre className="outreach-email">{INITIAL_INVITATION}</pre>

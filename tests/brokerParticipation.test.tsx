@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FOLLOW_UP,
   INITIAL_INVITATION,
-  ORGANIZATIONAL_MAILING_ADDRESS,
   POLICY_FRAMING,
 } from "../src/data/brokerFeed";
 import { BrokersPage } from "../src/pages/BrokersPage";
@@ -87,10 +86,11 @@ describe("participation parser", () => {
       ...snapshot(rows),
       brokers: [
         { ...rows[0], request_url: "acme.example/privacy" },
-        { ...rows[1], request_url: "javascript:alert(1)" },
+        { ...rows[1], request_url: "https://user:pass@northwind.example/privacy" },
+        { ...rows[1], name: "Example Co", registration_id: "90000203", request_url: "javascript:alert(1)" },
       ],
     });
-    expect(parsed?.brokers).toHaveLength(2);
+    expect(parsed?.brokers).toHaveLength(3);
     expect(parsed?.brokers[0]?.name).toBe("Acme Privacy, Inc.");
     expect(parsed?.brokers[0]?.public_privacy_email).toBe("privacy@acme.example");
     expect(parsed?.brokers[0]?.request_url).toBeUndefined();
@@ -123,8 +123,14 @@ describe("/brokers participation", () => {
     expect(document.body.textContent).toContain("2 exempt, 3 deleted, 4 shared-identifier opt-out, 5 not found");
     expect(document.body.textContent).toContain("GET /broker/v1/feed");
     expect(document.body.textContent).toContain("monthly");
-    expect(document.body.textContent).toContain(ORGANIZATIONAL_MAILING_ADDRESS);
+    expect(document.body.textContent).not.toContain("[Organizational mailing address]");
     expect(document.body.textContent).not.toContain("{{postal_address}}");
+    expect(screen.getByRole("link", { name: "read the statutory gaps on The Texas Proposal" }).getAttribute("href")).toBe(
+      "/texas-proposal",
+    );
+    expect(document.body.textContent).toContain("This assistance is not legal advice.");
+    expect(document.body.textContent).toContain("does not set the status to Declined");
+    expect(document.body.textContent).toContain("Our goal: One place. One form. One click.");
     expect(INITIAL_INVITATION).toContain("Subject: Free one-click hash opt-out system for {{broker_name}} (DROP Texas)");
     expect(FOLLOW_UP).toContain("Subject: Follow-up: Free hash opt-out system for {{broker_name}} (DROP Texas)");
     expect(document.body.textContent).toContain(INITIAL_INVITATION);
@@ -221,7 +227,8 @@ describe("/brokers participation", () => {
     for (const banned of ["we delete", "we send", "we send for you", "non-compliant", "apple"]) {
       expect(both, banned).not.toContain(banned);
     }
-    expect(both).not.toMatch(/\bindividual\b/);
+    expect(brokers).toContain("gives individuals no direct enforcement remedy");
     expect(readFileSync("src/pages/BrokersPage.tsx", "utf8")).not.toContain("{{postal_address}}");
+    expect(readFileSync("src/data/brokerFeed.ts", "utf8")).not.toContain("[Organizational mailing address]");
   });
 });

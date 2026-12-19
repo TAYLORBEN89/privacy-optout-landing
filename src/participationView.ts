@@ -73,7 +73,7 @@ function publicEmail(value: unknown): string | undefined | null {
 
 function httpUrl(value: unknown): string | undefined | null {
   if (value == null || value === "") return undefined;
-  if (typeof value !== "string" || value.length > 2000) return null;
+  if (typeof value !== "string" || value.length > 2000 || value.includes("@")) return null;
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
