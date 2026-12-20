@@ -7,6 +7,7 @@ import { handleApi } from './api.js';
 import { handleAccounts } from './accounts.js';
 import { guardLocation } from './location.js';
 import { isBrokerPath, handleBroker, brokerPurge, monthlyLists, finishSignups, MONTHLY_CRON } from './brokerDelivery.js';
+import { handleOutreachEmail } from './outreachEmail.js';
 
 // Every response (accounts host, 403/OPTIONS early returns, app/API, 500s) gets exactly one
 // request log line via src/log.js: method, normalized route, status, ms, and which surface served it. Nothing else.
@@ -47,6 +48,11 @@ export default {
     const [res, surface] = await route(req, env, pathname, hostname);
     log('request', { method: req.method, route: routeOf(pathname), status: res.status, ms: Date.now() - t0, surface });
     return res;
+  },
+  // Email Routing for broker-<registration_id>@outreach.droptexas.com. Not attached to a live route by this change.
+  // Apex mail is not handled here. The handler does not throw.
+  async email(message, env) {
+    try { await handleOutreachEmail(message, env); } catch (e) { logError('outreach_email', e, { kind: 'email' }); }
   },
   // One daily cron, one handler: runs every job independently (one failing job never stops the others) and logs
   // a failure by job name and error class only.

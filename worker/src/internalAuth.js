@@ -14,6 +14,14 @@ export const INTERNAL_HEADER = 'X-Internal-Auth';
 export const INTERNAL_SKEW_SECONDS = 60;
 export const MIN_KEY_BYTES = 32;
 export const MAX_BODY_BYTES = 64 * 1024; // matches the landing proxy cap; checked before any hashing
+// Admin registry import and evidence are larger than the shared cap. Other routes stay at 64 KB.
+export const IMPORT_MAX_BODY_BYTES = 2 * 1024 * 1024;
+export const EVIDENCE_MAX_BODY_BYTES = 5 * 1024 * 1024;
+export function bodyCapFor(method, path) {
+  if (method === 'POST' && path === '/api/admin/brokers/import') return IMPORT_MAX_BODY_BYTES;
+  if (method === 'POST' && path === '/api/admin/brokers/evidence') return EVIDENCE_MAX_BODY_BYTES;
+  return MAX_BODY_BYTES;
+}
 export const TOO_LARGE = 'too_large';
 // Every route the landing /api proxy forwards (README "Landing proxy contract").
 export const INTERNAL_ROUTES = [
@@ -33,6 +41,18 @@ export const INTERNAL_ROUTES = [
   ['POST', /^\/api\/account\/identities\/(google|microsoft)\/link$/],
   ['DELETE', /^\/api\/account\/identities\/(google|microsoft)$/],
   ['POST', /^\/api\/optouts\/signup$/],
+  // Public broker reads (Landing forwards these in a later step; they stay readable without a session).
+  ['GET', /^\/api\/brokers\/participation$/],
+  ['GET', /^\/api\/brokers\/live-feed$/],
+  ['GET', /^\/api\/brokers\/live-feed\/kit\.csv$/],
+  ['GET', /^\/api\/brokers\/live-feed\/manifest\.json$/],
+  // Admin registry routes. Session + admin account are still required. Do not link them from public pages.
+  ['GET', /^\/api\/admin\/brokers$/],
+  ['GET', /^\/api\/admin\/brokers\/\d{4,12}$/],
+  ['POST', /^\/api\/admin\/brokers\/events$/],
+  ['POST', /^\/api\/admin\/brokers\/evidence$/],
+  ['POST', /^\/api\/admin\/brokers\/import$/],
+  ['POST', /^\/api\/admin\/brokers\/delivery$/],
 ];
 export const internalRouteAllowed = (method, path) => INTERNAL_ROUTES.some(([m, re]) => m === method && re.test(path));
 
@@ -79,7 +99,7 @@ export async function signInternal(keyBytes, kid, method, pathAndQuery, ts, ip, 
 }
 
 // Reads at most MAX_BODY_BYTES from a clone of the body; null if it is larger.
-async function readCapped(req) {
+async function readCapped(req, max = MAX_BODY_BYTES) {
   if (!req.body) return new Uint8Array();
   const reader = req.clone().body.getReader();
   const parts = []; let n = 0;
@@ -87,7 +107,7 @@ async function readCapped(req) {
     const { done, value } = await reader.read();
     if (done) break;
     n += value.byteLength;
-    if (n > MAX_BODY_BYTES) { await reader.cancel(); return null; }
+    if (n > max) { await reader.cancel(); return null; }
     parts.push(value);
   }
   const out = new Uint8Array(n); let o = 0;
@@ -103,9 +123,10 @@ export async function verifyInternal(req, env, path, nowSec = Math.floor(Date.no
   if (Math.abs(nowSec - Number(m[2])) > INTERNAL_SKEW_SECONDS) return false;
   const real = loadInternalKeys(env).get(m[1]);
   const key = real || DUMMY_KEY; // unknown kid: same body read + HMAC + compare as a bad signature, same 403
-  if (Number(req.headers.get('Content-Length') || 0) > MAX_BODY_BYTES) return TOO_LARGE; // before any body read or hash
+  const cap = bodyCapFor(req.method, path);
+  if (Number(req.headers.get('Content-Length') || 0) > cap) return TOO_LARGE; // before any body read or hash
   const u = new URL(req.url);
-  const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array() : await readCapped(req);
+  const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array() : await readCapped(req, cap);
   if (body === null) return TOO_LARGE;
   const ip = req.headers.get('CF-Connecting-IP') ?? '';
   const want = await signInternal(key, m[1], req.method, u.pathname + u.search, m[2], ip, body);

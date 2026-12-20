@@ -16,6 +16,8 @@ export const LIMITS = {
   oauth_cb: { max: 30, windowSec: 600 },    // OAuth callbacks / 10 min per IP
   handoff: { max: 30, windowSec: 600 },     // handoff code redemptions / 10 min per IP
   broker: { max: 120, windowSec: 600 },     // broker delivery API + its admin routes: 120 requests / 10 min per IP
+  participation: { max: 120, windowSec: 600 }, // public participation + live-feed kit reads
+  registry: { max: 120, windowSec: 600 },      // admin registry import, events, evidence
 };
 
 const nowSec = () => Math.floor(Date.now() / 1000);
