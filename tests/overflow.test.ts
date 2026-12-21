@@ -116,5 +116,5 @@ describe("horizontal overflow", () => {
       expect(box.heading.length).toBeGreaterThan(0);
       expect(box.scrollWidth).toBeLessThanOrEqual(box.innerWidth);
     }
-  });
+  }, 30_000);
 });

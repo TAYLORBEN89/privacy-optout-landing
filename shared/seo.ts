@@ -75,11 +75,11 @@ export const SEO_PAGES: readonly SeoPage[] = [
   },
   {
     path: "/brokers",
-    title: "Texas data broker registry companies on DROP Texas",
+    title: "The Texas data broker registry participation record",
     description:
-      "See nine company notices on DROP Texas and where to open the Texas data broker registry. This page summarizes notices. It is not that registry.",
+      "Texas data broker registry participation on DROP Texas: live statuses, contact dates, and the hash feed. Nine company notices stay listed here.",
     focus: "Texas data broker registry",
-    related: ["privacy notices", "Secretary of State", "nine companies"],
+    related: ["participation statuses", "hash feed", "nine companies"],
     indexable: true,
   },
   {

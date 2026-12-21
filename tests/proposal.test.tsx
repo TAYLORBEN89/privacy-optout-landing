@@ -66,8 +66,23 @@ describe("Texas Proposal page", () => {
     expect(screen.getByRole("link", { name: "Business and Commerce Code chapter 510" }).getAttribute("href")).toContain(
       "BC.510.htm",
     );
-    expect(document.body.textContent).toContain("help@droptexas.com");
-    expect(document.body.textContent).not.toMatch(/individual/i);
+    expect(document.body.textContent).toContain("info@droptexas.com");
+  });
+
+  it("states what Texas law leaves out inside the rights section", () => {
+    render(<TexasProposalPage />);
+    const section = screen.getByRole("heading", { level: 2, name: "The right, and the practical burden" }).closest("section");
+    expect(section?.querySelector("h3")?.textContent).toBe("What Texas law leaves out");
+    const text = section?.textContent ?? "";
+    expect(text).toContain(
+      "Texas law sets the headline rights and the 45-day clock, but leaves the mechanics and enforcement largely out of consumers' hands:",
+    );
+    expect(text).toContain("No technical standard (§541.055):");
+    expect(text).toContain("No authorized agents for deletion (§541.055(e)):");
+    expect(text).toContain("No private right of action (§541.156):");
+    expect(text).toContain("Individuals cannot sue or collect fines directly when a broker ignores a request.");
+    expect(text).toContain("up to $7,500 per violation paid to the state");
+    expect(text).toContain("capped at $10,000 per 12 months, paid to the state");
   });
 });
 

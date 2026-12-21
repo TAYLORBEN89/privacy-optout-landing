@@ -2,13 +2,18 @@
  * @vitest-environment happy-dom
  */
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BrokersPage } from "../src/pages/BrokersPage";
 import { BROKERS } from "../src/data/brokers";
 import { BROKER_PROFILES } from "../src/data/brokerProfiles";
 
+beforeEach(() => {
+  vi.stubGlobal("fetch", () => new Promise(() => undefined));
+});
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("brokers page", () => {
